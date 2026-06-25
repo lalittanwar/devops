@@ -205,14 +205,29 @@ While this loop was running, API pod logs showed requests being served by differ
 
 ---
 
-## 6. Resource Requests, Limits, and FinOps
+## 6. Parallel Load Generation for HPA and Load Balancing Validation
+
+To simulate heavier traffic and generate parallel requests, an ApacheBench-based temporary pod was started inside the cluster:
+
+kubectl run ab-loadgen -n product --image=httpd:alpine --rm -it --restart=Never -- \
+  ab -n 100000 -c 50 http://product-api-service/products
+Purpose of this command
+
+This command was used to generate sustained concurrent load on the API service:
+
+ab = ApacheBench load testing tool
+-n 100000 = total 100,000 requests
+-c 50 = 50 concurrent requests in parallel
+http://product-api-service/products = internal Kubernetes Service endpoint of the API
+
+## 7. Resource Requests, Limits, and FinOps
 
 ### Final API Resource Configuration
 
 ```yaml
 resources:
   requests:
-    cpu: 50m
+    cpu: 100m
     memory: 64Mi
   limits:
     cpu: 250m
@@ -221,23 +236,23 @@ resources:
 
 ### Observed Metrics
 
-Observed API pod usage during testing was approximately:
+Observed API pod usage during testing showed the following approximate ranges:
 
-* **CPU:** ~1m to 16m in recent tests, with earlier peaks around 24m
-* **Memory:** ~31Mi to 53Mi
+* **CPU:** up to **92m–103m** per API pod during load tests
+* **Memory:** around **39Mi–50Mi** per API pod
 
-Based on these observations, the API resources were optimized from a higher initial allocation to a smaller, more suitable configuration while still leaving headroom for traffic spikes.
+Based on these observations, the API resources were right-sized to better match actual runtime behavior. A CPU request of **100m** is appropriate because the API pods were consistently using close to **100m** during load, while a memory request of **64Mi** is sufficient for the observed memory usage.
 
 ### HPA Observation
 
 During load testing:
 
 * HPA target was **50% CPU**
-* CPU utilization increased to around **109%**
-* API replicas scaled from **4 to 9**
-* After load stopped, CPU dropped back to around **2%**
+* CPU utilization increased above the target during load
+* API replicas scaled beyond the base **4 replicas**
+* Additional API pods were created automatically to handle the traffic
 
-This demonstrates that the API tier can automatically scale out under load and later stabilize when traffic decreases.
+This demonstrates that the API tier can automatically scale out under load and improve availability during traffic spikes.
 
 ### FinOps Optimization Opportunities
 
@@ -248,7 +263,7 @@ This demonstrates that the API tier can automatically scale out under load and l
 
 ---
 
-## 7. Conclusion
+## 8. Conclusion
 
 The implemented solution satisfies the assignment requirements for:
 

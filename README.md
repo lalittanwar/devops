@@ -2,7 +2,7 @@
 
 ## Repository URL
 
-`https://github.com/lalittanwar/devops_home_assignment`
+`https://github.com/lalittanwar/devops`
 
 ## Docker Hub Image URL
 `https://hub.docker.com/r/lalittanwar/product-api`
