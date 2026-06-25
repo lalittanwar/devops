@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: product-api-service
+  namespace: product
+
+spec:
+  selector:
+    app: product-api
+
+  ports:
+    - port: 80
+      targetPort: 3000
+
+  type: ClusterIP
